@@ -65,6 +65,3 @@
 [kp.]>[obrack]
 [kpenter2]>[cbrack]
 [kp0]>[space]
-
-** hyper key
-[intl-\]>[hyper]
