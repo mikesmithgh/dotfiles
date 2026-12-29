@@ -53,8 +53,10 @@ case $name in
   *) label=$name item=item icon='>' ;;
 esac
 
-pick=$(list | fzf --ansi --no-multi --prompt="$icon " --border-label=" $label " \
-  --footer=$' <\e[33mctrl-l\e[m> to \e[m\e[31mClear '"${item}s cache"$'\e[m\n <\e[33mctrl-q\e[m> to \e[m\e[31mClear '"${item}s cache and recents"$'\e[m\n <\e[33mctrl-x\e[m> to \e[m\e[31mRemove '"$item from recent ${item}s"$'\e[m' \
+pick=$(list | fzf --ansi --no-multi --prompt="$icon " --border-label=" $label (ctrl-h for help) " \
+  --header=$'<\e[33mctrl-l\e[m> to \e[m\e[31mClear '"${item}s cache"$'\e[m\n<\e[33mctrl-q\e[m> to \e[m\e[31mClear '"${item}s cache and recents"$'\e[m\n<\e[33mctrl-x\e[m> to \e[m\e[31mRemove '"$item from recent ${item}s"$'\e[m\n<\e[33mctrl-h\e[m> to \e[m\e[31mHide this help\e[m' \
+  --bind='start:hide-header' \
+  --bind='ctrl-h:toggle-header' \
   --bind="ctrl-l:reload(ms_pick $name --refresh)" \
   --bind="ctrl-q:reload(ms_pick $name --clear)" \
   --bind="ctrl-x:execute-silent(ms_pick $name --forget {})+reload(ms_pick $name --list)")
