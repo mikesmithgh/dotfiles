@@ -1,2 +1,0 @@
-#!/usr/bin/env bash
-gsed -i '\,^'"$1"'$,d' "$XDG_CACHE_HOME/dotfiles/recent_configs.txt"

@@ -125,16 +125,16 @@ makenote() {
   fi
 }
 
+_pick() {
+  local path
+  path=$(ms_pick "$1") || return
+  cd "$path" || return
+}
+
 n() {
-  path=$(ms_fzf_config "$@")
-  if [[ -d "$path" ]]; then
-    cd "$path" || return
-  else
-    cd "$(dirname "$path")" || return
-    $VISUAL "$path"
-  fi
+  _pick configs
 }
 
 p() {
-  cd $(ms_fzf_project "$@")
+  _pick projects
 }

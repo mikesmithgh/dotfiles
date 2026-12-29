@@ -1,0 +1,23 @@
+#!/usr/bin/env bash
+# usage: ms_pick_clear [--all]
+# clear the cached project and config lists used by ms_pick
+# the lists are rebuilt the next time each picker opens
+#   --all  also clear recent projects and configs, which cannot be rebuilt
+set -eo pipefail
+
+dir="${XDG_CACHE_HOME:?}/dotfiles"
+
+case $#:$1 in
+  0:)
+    rm -f "$dir/"{projects,configs}.txt
+    echo 'cleared projects and configs cache'
+    ;;
+  1:--all)
+    rm -f "$dir/"{,recent_}{projects,configs}.txt
+    echo 'cleared projects and configs cache, and all recents'
+    ;;
+  *)
+    echo 'usage: ms_pick_clear [--all]' >&2
+    exit 2
+    ;;
+esac

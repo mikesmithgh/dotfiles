@@ -1,0 +1,63 @@
+#!/usr/bin/env bash
+# usage: ms_pick <projects|configs>
+set -eo pipefail
+
+name=$1
+cache="$XDG_CACHE_HOME/dotfiles/$name.txt"
+recent="$XDG_CACHE_HOME/dotfiles/recent_$name.txt"
+mkdir -p "${recent%/*}"
+touch "$recent"
+
+# what each picker shows
+source_projects() {
+  printf '%s\n' ~/gitrepos ~/repos
+  fd . ~/gitrepos ~/repos "$GOPATH/src" --exact-depth 1 --type directory --type symlink
+}
+
+source_configs() {
+  printf '%s\n' ~/.config ~/.config/nvim/lua/plugins ~/.{local/share,local/state}/nvim
+  fd . ~/.config ~/.local/share/nvim/{lazy,mason/packages} --exact-depth 1 --follow --type directory
+}
+
+# rebuild the cached list
+refresh() {
+  "source_$name" >"$cache.tmp" 2>/dev/null || true
+  mv -f "$cache.tmp" "$cache"
+}
+
+# recents first in grey, then everything else; skips duplicates and anything that is not a directory
+list() {
+  [[ -f $cache ]] || refresh
+  { sed 's/^/R/' "$recent"; sed 's/^/ /' "$cache"; } |
+    while IFS= read -r line; do
+      path=${line:1}
+      if [[ -d $path ]]; then printf '%s%s\n' "${line:0:1}" "${path%/}"; fi
+    done |
+    awk '{ p = substr($0, 2) } !seen[p]++ { print (/^R/ ? "\033[90m" p "\033[0m" : p) }'
+}
+
+# rewrite recents without $1, optionally putting it back on top
+forget() { grep -vxF -e "$1" -e "$1/" "$recent" || true; }
+save() { local new; new=$(head -n 20); printf '%s\n' "$new" >"$recent"; }
+
+case $2 in
+  --list) list; exit ;;
+  --refresh) refresh; list; exit ;;
+  --clear) : >"$recent"; refresh; list; exit ;;
+  --forget) forget "$3" | save; exit ;;
+esac
+
+case $name in
+  projects) label=Projects item=project icon='' ;;
+  configs) label=Configurations item=config icon='' ;;
+  *) label=$name item=item icon='>' ;;
+esac
+
+pick=$(list | fzf --ansi --no-multi --prompt="$icon " --border-label=" $label " \
+  --footer=$' <\e[33mctrl-l\e[m> to \e[m\e[31mClear '"${item}s cache"$'\e[m\n <\e[33mctrl-q\e[m> to \e[m\e[31mClear '"${item}s cache and recents"$'\e[m\n <\e[33mctrl-x\e[m> to \e[m\e[31mRemove '"$item from recent ${item}s"$'\e[m' \
+  --bind="ctrl-l:reload(ms_pick $name --refresh)" \
+  --bind="ctrl-q:reload(ms_pick $name --clear)" \
+  --bind="ctrl-x:execute-silent(ms_pick $name --forget {})+reload(ms_pick $name --list)")
+
+{ printf '%s\n' "$pick"; forget "$pick"; } | save
+printf '%s\n' "$pick"
